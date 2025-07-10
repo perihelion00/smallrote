@@ -1,0 +1,86 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+
+int
+main(void)
+{
+	char buf[BUFSIZ], line[64];
+	int  now   = (int)time(NULL);
+	int  revct = 0;
+
+	/* use terminal for user interaction; stdin is already busy */
+	FILE *tty_in  = fopen("/dev/tty", "r");
+	FILE *tty_out = fopen("/dev/tty", "w");
+
+	while (fgets(buf, sizeof buf, stdin)) {
+		char save[BUFSIZ];
+		strncpy(save, buf, sizeof save);
+
+		/* parse */
+		char *p = buf;
+		char *due_str      = strsep(&p, "|");
+		char *front        = strsep(&p, "|");
+		char *back         = strsep(&p, "|");
+		char *created      = strsep(&p, "|");
+		char *reps_str     = strsep(&p, "|");
+		char *interval_str = strsep(&p, "|");
+
+		if (!(due_str && front && back && created && reps_str &&
+		      interval_str)) {
+			fprintf(tty_out, "skipping: %s", save);
+			fputs(save, stdout);
+			continue;
+		}
+
+		/* check if due */
+		int due = atoi(due_str);
+		if (due > now) {  
+			fputs(save, stdout);
+			continue;
+		}
+
+		int reps     = atoi(reps_str);
+		int interval = atoi(interval_str);
+
+		/* quizz */
+		revct++;
+		fprintf(tty_out, "[%d] %s", revct, front);
+		fflush(tty_out);
+
+		/* wait for Enter; exit on ctrl+d */
+		if (!fgets(line, sizeof line, tty_in))
+			break;
+
+		fprintf(tty_out, "\n%s\n", back);
+		fflush(tty_out);
+
+		if (!fgets(line, sizeof line, tty_in))
+			break;
+		int ch = line[0]; 
+
+		/* accept space, p, P, or no char (immediate Enter) as pass */
+		/* custom SM2-like algorithm
+		 * pass: 
+		 *	multiplier = max(2 - reps*0.1, 1.2), reps += 1;
+		 * fail:
+		 *	multiplier = 0.2, reps = 0 */
+		int pass = (ch == ' ' || ch == 'p' || ch == 'P' || ch == '\n');
+		if (pass) {
+			reps++;
+			float multiplier = 2 - reps*0.1;
+			if (multiplier < 1.2)
+				multiplier = 1.2;
+			interval = (int)(interval * multiplier);
+		} else {
+			reps = 0;
+			interval /= 5;
+		}
+
+		printf("%d|%s|%s|%s|%d|%d\n",
+		       now + interval, front, back, created, reps, interval);
+	}
+
+	return 0;
+}

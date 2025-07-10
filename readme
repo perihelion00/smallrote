@@ -1,0 +1,64 @@
+smallrote
+---------
+minimal spaced repetition software (SRS) using stdin/stdout
+designed to be composable and simple: no dependencies, portable C
+
+smallrote
+- reads a plaintext list of cards from stdin
+- interacts with the user via /dev/tty
+- outputs to stdout
+
+usage
+-----
+with $sl = your studylist:
+
+basic
+  smallrote < $sl | sponge $sl
+random order review
+  shuf $sl | smallrote | sponge $sl && sort -t'|' -k4n $sl -o $sl
+reverse order (newest first) review
+  tac $sl | smallrote | sponge $sl
+
+equivalent to sponge:
+  smallrote < $sl > tmp && mv tmp $sl
+
+each line of the studylist must follow this format:
+  due|front|back|created|reps|interval
+
+see implementation section for field details
+
+
+interaction
+-----------
+user is first shown the front. pressing enter reveals the back.
+user is then prompted again to grade recall:
+
+  - press 'p', 'P', or space to pass. Enter to confirm
+  - pressing only enter also counts as pass
+  - any other key to fail
+
+see implementation section for grading details
+
+implementation
+--------------
+studylist format (fields are '|' delimited):
+- due: unix timestamp when the card is next due  
+- front: any string  
+- back: any string  
+- created: unix timestamp when the card was first added  
+- reps: number of successful passes  
+- interval: seconds until next review (updated each pass/fail)
+maximum total length: BUFSIZ (usually KiB)
+
+the 'created' field is necessary to sort $sl back in order after shuf
+the 'reps' and 'interval' fields are used in the grading algorithm,
+and intervals are in seconds to allow for intraday reviews
+
+grading uses a simpler, improved version of SM2:
+- no ease factor -> avoids ease hell  
+- no hard reset on fail  
+- bounded multiplier ensures stability
+pass: 
+  multiplier = max(2 - reps*0.1, 1.2), reps += 1;
+fail:
+  multiplier = 0.2, reps = 0
