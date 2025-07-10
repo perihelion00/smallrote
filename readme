@@ -22,6 +22,9 @@ reverse order (newest first) review
 equivalent to sponge:
   smallrote < $sl > tmp && mv tmp $sl
 
+it may be advisable to set your shell's 'pipefail' to true
+so that you may exit smallrote without overwriting your file
+
 each line of the studylist must follow this format:
   due|front|back|created|reps|interval
 
@@ -58,6 +61,6 @@ grading uses a simpler, improved version of SM2:
 - no hard reset on fail  
 - bounded multiplier ensures stability
 pass: 
-  multiplier = max(2 - reps*0.1, 1.2), reps += 1;
+  multiplier = max(2 - reps*0.1, 1.2), reps += 1
 fail:
   multiplier = 0.2, reps = 0
