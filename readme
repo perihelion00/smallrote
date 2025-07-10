@@ -27,7 +27,6 @@ each line of the studylist must follow this format:
 
 see implementation section for field details
 
-
 interaction
 -----------
 user is first shown the front. pressing enter reveals the back.
@@ -48,7 +47,7 @@ studylist format (fields are '|' delimited):
 - created: unix timestamp when the card was first added  
 - reps: number of successful passes  
 - interval: seconds until next review (updated each pass/fail)
-maximum total length: BUFSIZ (usually KiB)
+maximum total length: BUFSIZ (usually 8 KiB)
 
 the 'created' field is necessary to sort $sl back in order after shuf
 the 'reps' and 'interval' fields are used in the grading algorithm,
