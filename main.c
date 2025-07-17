@@ -10,14 +10,13 @@ main(void)
 {
 	char buf[BUFSIZ], line[64];
 	int  now   = (int)time(NULL);
-	int  revct = 0;
+	int  duect = 0, passct = 0;
 
 	/* use controlling terminal (/dev/tty) for user interaction:
 	 * - stdin is already busy feeding smallrote the studylist
 	 * - stdout is already busy outputting smallrote's prints */
 	FILE *tty_in  = fopen("/dev/tty", "r");
 	FILE *tty_out = fopen("/dev/tty", "w");
-	int totalct = 0, passct = 0;
 
 	while (fgets(buf, sizeof buf, stdin)) {
 		char save[BUFSIZ];
@@ -45,14 +44,13 @@ main(void)
 			fputs(save, stdout);
 			continue;
 		}
-		totalct++;
+		duect++;
 
 		int reps     = atoi(reps_str);
 		int interval = atoi(interval_str);
 
 		/* quizz */
-		revct++;
-		fprintf(tty_out, "[%d] %s", revct, front);
+		fprintf(tty_out, "[%d] %s", duect, front);
 		fflush(tty_out);
 
 		/* wait for Enter; exit on ctrl+d */
@@ -92,7 +90,7 @@ main(void)
 		       now + interval, front, back, created, reps, interval);
 	}
 
-	fprintf(tty_out, "[%d/%d] reviews passed\n", passct, totalct);
+	fprintf(tty_out, "[%d/%d] reviews passed\n", passct, duect);
 
 	return 0;
 }
