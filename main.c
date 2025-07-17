@@ -3,6 +3,8 @@
 #include <string.h>
 #include <time.h>
 
+#define min(a,b) ((a) < (b) ? (a) : (b))
+
 int
 main(void)
 {
@@ -10,7 +12,9 @@ main(void)
 	int  now   = (int)time(NULL);
 	int  revct = 0;
 
-	/* use terminal for user interaction; stdin is already busy */
+	/* use controlling terminal (/dev/tty) for user interaction:
+	 * - stdin is already busy feeding smallrote the studylist
+	 * - stdout is already busy outputting smallrote's prints */
 	FILE *tty_in  = fopen("/dev/tty", "r");
 	FILE *tty_out = fopen("/dev/tty", "w");
 
@@ -74,8 +78,9 @@ main(void)
 				multiplier = 1.2;
 			interval = (int)(interval * multiplier);
 		} else {
+			/* interval floor: 8h */
 			reps = 0;
-			interval /= 5;
+			interval = min(interval/5, 28800);
 		}
 
 		printf("%d|%s|%s|%s|%d|%d\n",

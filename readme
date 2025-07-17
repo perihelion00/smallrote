@@ -64,3 +64,4 @@ pass:
   multiplier = max(2 - reps*0.1, 1.2), reps += 1
 fail:
   multiplier = 0.2, reps = 0
+on fail, the interval's floor is 8 hours
