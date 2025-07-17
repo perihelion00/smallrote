@@ -17,6 +17,7 @@ main(void)
 	 * - stdout is already busy outputting smallrote's prints */
 	FILE *tty_in  = fopen("/dev/tty", "r");
 	FILE *tty_out = fopen("/dev/tty", "w");
+	int totalct = 0, passct = 0;
 
 	while (fgets(buf, sizeof buf, stdin)) {
 		char save[BUFSIZ];
@@ -44,6 +45,7 @@ main(void)
 			fputs(save, stdout);
 			continue;
 		}
+		totalct++;
 
 		int reps     = atoi(reps_str);
 		int interval = atoi(interval_str);
@@ -57,7 +59,7 @@ main(void)
 		if (!fgets(line, sizeof line, tty_in))
 			break;
 
-		fprintf(tty_out, "\n%s\n", back);
+		fprintf(tty_out, "\r%s", back);
 		fflush(tty_out);
 
 		if (!fgets(line, sizeof line, tty_in))
@@ -72,20 +74,25 @@ main(void)
 		 *	multiplier = 0.2, reps = 0 */
 		int pass = (ch == ' ' || ch == 'p' || ch == 'P' || ch == '\n');
 		if (pass) {
+			fprintf(tty_out, "\rPASS\n\n");
+			passct++;
 			reps++;
 			float multiplier = 2 - reps*0.1;
 			if (multiplier < 1.2)
 				multiplier = 1.2;
 			interval = (int)(interval * multiplier);
 		} else {
-			/* interval floor: 8h */
+			fprintf(tty_out, "\rFAIL\n\n");
 			reps = 0;
+			/* interval floor: 8h */
 			interval = min(interval/5, 28800);
 		}
 
 		printf("%d|%s|%s|%s|%d|%d\n",
 		       now + interval, front, back, created, reps, interval);
 	}
+
+	fprintf(tty_out, "[%d/%d] reviews passed\n", passct, totalct);
 
 	return 0;
 }
