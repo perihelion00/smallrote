@@ -90,7 +90,8 @@ main(void)
 		       now + interval, front, back, created, reps, interval);
 	}
 
-	fprintf(tty_out, "[%d/%d] reviews passed\n", passct, duect);
+	fprintf(tty_out, "[%d/%d] %s %s", passct, duect, 
+			 duect != 1 ? "reviews" : "review", "passed\n");
 
 	return 0;
 }
