@@ -65,3 +65,66 @@ pass:
 fail:
   multiplier = 0.2, reps = 0
 on fail, the interval's floor is 8 hours
+
+
+useful bash functions
+---------------------
+
+dues() {
+	now=$(date +%s)
+	due=$(awk -F'|' -v now="$now" '$1 <= now {c++} END {print c}' "$SL")
+	printf "%d card%s due\n" "$due" "$( [ "$due" -eq 1 ] && echo '' || echo 's' )"
+}
+
+caldues() {
+	: "${SL:?Set SL to your study list file path}"
+
+	local now base day=86400
+	now=$(date +%s)
+	base=$(date -j -f "%Y-%m-%d" "$(date +%Y-%m-%d)" +%s)
+
+	local out
+	out=$(awk -F'|' -v now="$now" -v base="$base" -v day="$day" '
+	BEGIN {
+		for (i=0;i<7;i++){ s[i]=base + day*i; e[i]=s[i]+day; c[i]=0 }
+		over=0
+	}
+	{
+		ts=$1+0
+		if (ts<=now) { over++ }
+		else {
+			for (i=0;i<7;i++){
+				lb = (i==0 && now>s[i]) ? now : s[i]
+				if (ts>=lb && ts<e[i]) { c[i]++; break }
+			}
+		}
+	}
+	END {
+		printf "%d", over
+		for (i=0;i<7;i++) printf " %d", c[i]
+		printf "\n"
+	}' "$SL")
+
+	local -a counts
+	counts=(${=out})
+
+	local header=""
+	header+=$(printf "%5s | " "NOW")
+	for ((i=0;i<7;i++)); do
+		ts=$(( base + day*i ))
+		header+=$(printf "%5s | " "$(date -r "$ts" +%d/%m)")
+	done
+	header=${header% | }
+	printf "%s\n" "$header"
+
+	local -i len=${#header}
+	printf '%*s\n' "$len" '' | tr ' ' '-'
+
+	local row=""
+	row+=$(printf "%5d | " "${counts[1]}")    # dues NOW (<= now)
+	for ((i=2;i<=8;i++)); do                   # today..+6
+		row+=$(printf "%5d | " "${counts[i]}")
+	done
+	row=${row% | }
+	printf "%s\n" "$row"
+}
