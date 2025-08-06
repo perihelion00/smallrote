@@ -9,7 +9,6 @@ int
 main(void)
 {
 	char buf[BUFSIZ], line[64];
-	int  now   = (int)time(NULL);
 	int  duect = 0, passct = 0;
 
 	/* use controlling terminal (/dev/tty) for user interaction:
@@ -19,6 +18,9 @@ main(void)
 	FILE *tty_out = fopen("/dev/tty", "w");
 
 	while (fgets(buf, sizeof buf, stdin)) {
+		/* get fresh timestamp to avoid 
+		 * batching cards at identical due times */
+		int  now = (int)time(NULL);
 		char save[BUFSIZ];
 		strncpy(save, buf, sizeof save);
 
