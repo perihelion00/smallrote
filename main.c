@@ -4,6 +4,8 @@
 #include <time.h>
 
 #define min(a,b) ((a) < (b) ? (a) : (b))
+#define DECAY_RATE 0.1 		/* scales interval growth downwards with reps */
+#define MIN_INTERVAL 8*60*60 	/* eight hours */
 
 int
 main(void)
@@ -77,15 +79,14 @@ main(void)
 			fprintf(tty_out, "\rPASS\n\n");
 			passct++;
 			reps++;
-			float multiplier = 2 - reps*0.1;
+			float multiplier = 2 - reps * DECAY_RATE;
 			if (multiplier < 1.2)
 				multiplier = 1.2;
 			interval = (int)(interval * multiplier);
 		} else {
 			fprintf(tty_out, "\rFAIL\n\n");
 			reps = 0;
-			/* interval floor: 8h */
-			interval = min(interval/5, 28800);
+			interval = min(interval/5, MIN_INTERVAL);
 		}
 
 		printf("%d|%s|%s|%s|%d|%d\n",
