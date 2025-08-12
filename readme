@@ -69,6 +69,7 @@ on fail, the interval's floor is 8 hours
 
 useful bash functions
 ---------------------
+print number of dues now
 
 dues() {
 	now=$(date +%s)
@@ -76,8 +77,11 @@ dues() {
 	printf "%d card%s due\n" "$due" "$( [ "$due" -eq 1 ] && echo '' || echo 's' )"
 }
 
-the below calendar view uses zsh time functions for OS portability
+
+print dues for the next 7 days
+this version uses zsh time functions for OS portability
 (macOS's BSD date and linux's GNU date have different flags etc)
+
 caldues() {
   : ${SL:?Set SL to your study list file path}
   zmodload zsh/datetime || return 1
@@ -100,3 +104,9 @@ caldues() {
   print -r -- "$hdr" | tr -c '|' '-'
   printf "\n%5d | %s\n" "${n[1]:-0}" "${(j: | :)cols}"
 }
+
+
+random word from study list
+i put this at the bottom of my shell rc
+
+shuf -n 1 ${SL} | awk -F'|' '{ printf "%s\n%s\n", $2, $3 }'
