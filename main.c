@@ -3,7 +3,6 @@
 #include <string.h>
 #include <time.h>
 
-#define min(a,b) ((a) < (b) ? (a) : (b))
 #define DECAY_RATE 0.1 		/* scales interval growth downwards with reps */
 #define MIN_INTERVAL 8*60*60 	/* eight hours */
 
@@ -69,9 +68,9 @@ main(void)
 		/* accept space, p, P, or no char (immediate Enter) as pass */
 		/* custom SM2-like algorithm
 		 * pass: 
-		 *	multiplier = max(2 - reps*0.1, 1.2), reps += 1;
+		 *	multiplier = max(2 - reps*0.1, 1.2);
 		 * fail:
-		 *	multiplier = 0.2, reps = 0 */
+		 *	multiplier = 0.2 */
 		int pass = (ch == ' ' || ch == 'p' || ch == 'P' || ch == '\n');
 		if (pass) {
 			fprintf(tty_out, "\rPASS\n\n");
@@ -83,8 +82,9 @@ main(void)
 			interval = (int)(interval * multiplier);
 		} else {
 			fprintf(tty_out, "\rFAIL\n\n");
-			reps = 0;
-			interval = min(interval/5, MIN_INTERVAL);
+			interval /= 5;
+			if (interval < MIN_INTERVAL)
+				interval = MIN_INTERVAL;
 		}
 
 		/* the updated entry */

@@ -48,7 +48,7 @@ studylist format (fields are '|' delimited):
 - front: any string  
 - back: any string  
 - created: unix timestamp when the card was first added  
-- reps: number of successful passes  
+- reps: number of successful reviews (not necessarily in a row)
 - interval: seconds until next review (updated each pass/fail)
 maximum total length: BUFSIZ (usually 8 KiB)
 
@@ -61,11 +61,11 @@ grading uses a simpler, improved version of SM2:
 - no hard reset on fail  
 - bounded multiplier ensures stability
 pass: 
-  multiplier = max(2 - reps*0.1, 1.2), reps += 1
+  multiplier = max(2 - reps*0.1, 1.2)
+  interval *= multiplier
 fail:
-  multiplier = 0.2, reps = 0
-on fail, the interval's floor is 8 hours
-
+  multiplier = 0.2
+  interval = max(interval*multiplier, 8 hours)
 
 useful bash functions
 ---------------------
