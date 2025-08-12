@@ -26,7 +26,6 @@ main(void)
 		char save[BUFSIZ];
 		strncpy(save, buf, sizeof save);
 
-		/* parse */
 		char *p = buf;
 		char *due_str      = strsep(&p, "|");
 		char *front        = strsep(&p, "|");
@@ -42,7 +41,6 @@ main(void)
 			continue;
 		}
 
-		/* check if due */
 		int due = atoi(due_str);
 		if (due > now) {  
 			fputs(save, stdout);
@@ -89,6 +87,7 @@ main(void)
 			interval = min(interval/5, MIN_INTERVAL);
 		}
 
+		/* the updated entry */
 		printf("%d|%s|%s|%s|%d|%d\n",
 		       now + interval, front, back, created, reps, interval);
 	}
