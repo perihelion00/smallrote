@@ -10,17 +10,17 @@ smallrote
 
 usage
 -----
-with $sl = your studylist:
+with $SL = your studylist:
 
 basic
-  smallrote < $sl | sponge $sl
+  smallrote < $SL | sponge $SL
 random order review
-  shuf $sl | smallrote | sponge $sl && sort -t'|' -k4n $sl -o $sl
+  shuf $SL | smallrote | sponge $SL && sort -t'|' -k4n $SL -o $SL
 reverse order (newest first) review
-  tac $sl | smallrote | sponge $sl
+  tac $SL | smallrote | sponge $SL
 
 equivalent to sponge:
-  smallrote < $sl > tmp && mv tmp $sl
+  smallrote < $SL > tmp && mv tmp $SL
 
 it may be advisable to set your shell's 'pipefail' to true
 so that you may exit smallrote without overwriting your file
@@ -50,9 +50,9 @@ studylist format (fields are '|' delimited):
 - created: unix timestamp when the card was first added  
 - reps: number of successful reviews (not necessarily in a row)
 - interval: seconds until next review (updated each pass/fail)
-maximum total length: BUFSIZ (usually 8 KiB)
+maximum total length of an entry: BUFSIZ (usually 8 KiB)
 
-the 'created' field is necessary to sort $sl back in order after shuf
+the 'created' field is necessary to sort $SL back in order after shuf
 the 'reps' and 'interval' fields are used in the grading algorithm,
 and intervals are in seconds to allow for intraday reviews
 
@@ -67,21 +67,43 @@ fail:
   multiplier = 0.2
   interval = max(interval*multiplier, 8 hours)
 
-useful bash functions
----------------------
-print number of dues now
+useful shell functions
+----------------------
+random word from study list. good to have in shell rc for example
+	shuf -n 1 ${SL} | awk -F'|' '{ printf "%s\n%s\n", $2, $3 }'
 
+print number of dues now
 dues() {
+	: ${SL:?Set SL to your study list file path}
 	now=$(date +%s)
 	due=$(awk -F'|' -v now="$now" '$1 <= now {c++} END {print c}' "$SL")
 	printf "%d card%s due\n" "$due" "$( [ "$due" -eq 1 ] && echo '' || echo 's' )"
 }
 
+for more complex dues-related shell functions, I use zsh time libraries
+this makes the code portable at the cost of a dependency
 
-print dues for the next 7 days
-this version uses zsh time functions for OS portability
-(macOS's BSD date and linux's GNU date have different flags etc)
+print number of dues and time until next due
+duesv() {
+	: ${SL:?Set SL to your study list file path}
 
+	local now due next delta h m s
+	zmodload zsh/datetime 2>/dev/null
+	now=${EPOCHSECONDS:-$(date +%s)}
+
+	due=$(awk -F'|' -v now="$now" '$1 <= now {c++} END {print c+0}' "$SL")
+	printf "%d card%s due. " "$due" "$([ "$due" -eq 1 ] && echo '' || echo 's')"
+
+	next=$(awk -F'|' -v now="$now" '$1 > now && (min=="" || $1 < min) {min=$1} END {print min+0}' "$SL")
+	delta=$(( next - now ))
+	(( delta < 0 )) && delta=0
+	h=$(( delta / 3600 ))
+	m=$(( (delta % 3600) / 60 ))
+	s=$(( delta % 60 ))
+	printf "next card due in: %02dh%02dm%02ds\n" "$h" "$m" "$s"
+}
+
+print number of dues for next seven days in a nice table format
 caldues() {
   : ${SL:?Set SL to your study list file path}
   zmodload zsh/datetime || return 1
@@ -104,9 +126,3 @@ caldues() {
   print -r -- "$hdr" | tr -c '|' '-'
   printf "\n%5d | %s\n" "${n[1]:-0}" "${(j: | :)cols}"
 }
-
-
-random word from study list
-i put this at the bottom of my shell rc
-
-shuf -n 1 ${SL} | awk -F'|' '{ printf "%s\n%s\n", $2, $3 }'
