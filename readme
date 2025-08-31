@@ -69,6 +69,29 @@ fail:
 
 useful shell functions
 ----------------------
+
+given a $DB file formatted as key|dictionary name|definition,
+you may query the file and append an entry to your $SL with:
+addcard() {
+: ${SL:?Set SL to your study list file path}
+: ${DB:?Set DB to your database path}
+    local front="$1"
+    local now
+    
+    [[ -z "$front" ]] && echo "Usage: addcard <front>" && return 1
+    
+    now=$(date +%s)
+    
+    # Find matching entry from database and add to study list
+    grep -E "^${front}.*" "$DB" | fzy | awk -F'|' -v now="$now" '
+        {
+            front = $1
+            back  = $3
+            created = now
+            print now "|" front "|" back "|" created "|0|86400"
+        }' >> "$SL"
+}
+
 random word from study list. good to have in shell rc for example
 	shuf -n 1 ${SL} | awk -F'|' '{ printf "%s\n%s\n", $2, $3 }'
 
